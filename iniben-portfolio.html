@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iniben — Creative Space</title>
+
+<!-- ===== SECURITY: restrict what this page is allowed to load/run/embed in =====
+     - default-src 'self': nothing loads unless explicitly allowed below
+     - frame-ancestors 'none': blocks this page being iframed elsewhere (clickjacking)
+     - object-src 'none': blocks legacy plugin embeds, a common injection vector
+     - upgrade-insecure-requests: forces any accidental http:// asset to https://
+     Note: full frame-ancestors / X-Frame-Options enforcement needs to come from
+     real HTTP response headers, not a <meta> tag. -->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src https://fonts.gstatic.com;
+  img-src 'self' data: blob:;
+  media-src 'self' blob:;
+  script-src 'self' 'unsafe-inline';
+  connect-src 'self';
+  object-src 'none';
+  base-uri 'self';
+  form-action 'self';
+  frame-ancestors 'none';
+  upgrade-insecure-requests;
+">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,600;0,700;0,900;1,600;1,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --green-deep:#122B25;
+    --green-mid:#1C3F36;
+    --green-soft:#24473C;
+    --orange:#F0A73A;
+    --orange-deep:#D98F22;
+    --red:#9C2323;
+    --cream:#F6F2E9;
+    --muted:#AEBDB6;
+    --line: rgba(246,242,233,0.16);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+  body{
+    margin:0;
+    background:var(--green-deep);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    line-height:1.6;
+    overflow-x:hidden;
+    position:relative;
+  }
+  h1,h2,h3{ font-family:'Poppins',sans-serif; margin:0; line-height:1; }
+  a{color:inherit; text-decoration:none;}
+  img{max-width:100%; display:block;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  body::before{
+    content:"";
+    position:fixed; inset:0; z-index:1000; pointer-events:none;
+    opacity:0.035; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap{max-width:1200px; margin:0 auto; padding:0 32px;}
+  [data-reveal]{opacity:0; transform:translateY(24px); transition:opacity 0.7s ease, transform 0.7s ease;}
+  [data-reveal].in{opacity:1; transform:none;}
+
+  /* ---------------- NAV ---------------- */
+  .nav{ position:sticky; top:0; z-index:50; background:rgba(18,43,37,0.94); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); }
+  .nav-inner{ display:flex; align-items:center; gap:28px; padding:16px 32px; max-width:1200px; margin:0 auto; }
+  .nav-photo{ width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg, var(--orange), var(--green-mid)); border:2px solid var(--cream); flex-shrink:0; }
+  .nav-links{ display:flex; gap:6px; margin-left:12px; flex-wrap:wrap; }
+  .nav-links a{ font-family:'Poppins',sans-serif; font-style:italic; font-weight:600; font-size:0.92rem; padding:8px 16px; border-radius:999px; color:var(--cream); transition:background 0.2s ease, color 0.2s ease; }
+  .nav-links a.active, .nav-links a:hover{ background:var(--red); color:var(--cream); }
+  .nav-brand{ margin-left:auto; font-family:'Poppins',sans-serif; font-weight:900; text-align:right; line-height:1.05; font-size:1rem; letter-spacing:0.02em; }
+  .nav-brand span{ display:block; font-weight:600; font-size:0.7rem; color:var(--orange); letter-spacing:0.15em; }
+  @media (max-width:860px){ .nav-links{display:none;} }
+
+  /* ---------------- HERO ---------------- */
+  .hero{ position:relative; overflow:hidden; min-height:92vh; display:flex; align-items:stretch; }
+  .hero-ghost{ position:absolute; inset:0; z-index:0; display:flex; flex-direction:column; justify-content:center; transform:rotate(-6deg) scale(1.3); opacity:0.06; white-space:nowrap; pointer-events:none; }
+  .hero-ghost div{ font-family:'Poppins',sans-serif; font-weight:900; font-size:9rem; color:var(--cream); }
+  .hero-split{ position:absolute; left:0; right:0; bottom:0; height:38%; background:var(--orange); z-index:1; }
+  .hero-content{ position:relative; z-index:2; width:100%; display:grid; grid-template-columns:1.1fr 0.9fr; align-items:center; gap:40px; padding:64px 32px 0; max-width:1200px; margin:0 auto; }
+  .hero-eyebrow{ font-size:1.15rem; color:var(--cream); font-weight:500; margin-bottom:6px; display:block; opacity:0; animation:riseIn 0.7s ease forwards; animation-delay:0.1s; }
+  .hero-name{ font-size:clamp(3.4rem, 8vw, 6.4rem); font-weight:900; letter-spacing:-0.01em; color:var(--cream); display:flex; flex-wrap:wrap; }
+  .hero-name span{ display:inline-block; opacity:0; animation:riseIn 0.6s ease forwards; }
+  .hero-name span:nth-child(1){animation-delay:0.2s;}
+  .hero-name span:nth-child(2){animation-delay:0.3s;}
+  .hero-name span:nth-child(3){animation-delay:0.4s;}
+  .hero-name span:nth-child(4){animation-delay:0.5s;}
+  .hero-name span:nth-child(5){animation-delay:0.6s;}
+  .hero-name span:nth-child(6){animation-delay:0.7s;}
+  .hero-name span:nth-child(7){animation-delay:0.8s;}
+  @keyframes riseIn{ from{opacity:0; transform:translateY(30px);} to{opacity:1; transform:none;} }
+  .hero-sub{ font-size:clamp(1.6rem, 4vw, 2.6rem); font-weight:600; margin-top:6px; color:var(--green-deep); background:var(--cream); display:inline-block; padding:2px 14px; border-radius:6px; opacity:0; animation:riseIn 0.7s ease forwards; animation-delay:0.9s; }
+  .hero-sub .pop{color:var(--red);}
+  .hero-tagline{ max-width:46ch; margin:26px 0 34px; color:var(--cream); font-size:1.02rem; opacity:0; animation:riseIn 0.7s ease forwards; animation-delay:1s; }
+  .btn-red{ display:inline-flex; align-items:center; gap:10px; background:var(--red); color:var(--cream); font-family:'Poppins',sans-serif; font-weight:700; font-style:italic; font-size:1rem; padding:16px 30px; border-radius:999px; border:none; cursor:pointer; box-shadow:0 8px 0 rgba(0,0,0,0.18); transition:transform 0.15s ease, box-shadow 0.15s ease; opacity:0; animation:riseIn 0.7s ease forwards; animation-delay:1.1s; }
+  .btn-red:hover{transform:translateY(2px); box-shadow:0 6px 0 rgba(0,0,0,0.18);}
+  .hero-photo{ position:relative; align-self:end; height:78%; display:flex; justify-content:center; opacity:0; animation:riseIn 0.9s ease forwards; animation-delay:0.5s; }
+  .photo-frame{ width:100%; max-width:360px; aspect-ratio:3/4; border-radius:16px 16px 0 0; background: radial-gradient(circle at 30% 20%, rgba(240,167,58,0.5), transparent 55%), radial-gradient(circle at 70% 80%, rgba(28,63,54,0.9), transparent 60%), linear-gradient(160deg, #2A5347, #0F241F); border:2px solid var(--cream); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:0.85rem; text-align:center; padding:20px; position:relative; overflow:hidden; }
+  .photo-frame img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+  .badge{ position:absolute; left:-18px; bottom:22px; background:var(--cream); color:var(--green-deep); border-radius:12px; padding:14px 18px; max-width:210px; box-shadow:0 10px 24px rgba(0,0,0,0.25); transform:rotate(-3deg); }
+  .badge .script{ font-family:'Poppins',sans-serif; font-style:italic; font-size:0.85rem; color:var(--red); }
+  .badge .bold{ font-family:'Poppins',sans-serif; font-weight:900; font-size:1.3rem; }
+  .badge .bold .hi{color:var(--orange-deep);}
+  @media (max-width:900px){ .hero-content{grid-template-columns:1fr; padding-top:40px;} .hero-photo{margin-top:32px; height:auto;} .photo-frame{max-width:280px; margin:0 auto;} .badge{left:50%; transform:translateX(-50%) rotate(-3deg); bottom:-30px;} }
+
+  section{padding:110px 32px;}
+  .section-inner{max-width:1200px; margin:0 auto;}
+  .eyebrow-tag{ display:inline-block; font-family:'Poppins',sans-serif; font-style:italic; font-weight:600; font-size:0.85rem; color:var(--green-deep); background:var(--orange); padding:6px 16px; border-radius:999px; margin-bottom:20px; }
+  .section-title{ font-size:clamp(2rem,5vw,3rem); font-weight:900; max-width:16ch; margin-bottom:28px; }
+
+  /* ---------------- ABOUT ---------------- */
+  #about{background:var(--green-deep);}
+  .about-grid{ display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center; }
+  .about-grid p{ color:var(--cream); max-width:52ch; margin:0 0 16px; font-size:1.02rem; }
+  .about-stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:32px; }
+  .stat{ border-top:2px solid var(--orange); padding-top:10px; }
+  .stat b{ font-family:'Poppins',sans-serif; font-size:1.8rem; display:block; }
+  .stat span{ color:var(--muted); font-size:0.8rem; }
+  .photo-stack{ position:relative; aspect-ratio:1/1; }
+  .photo-stack .card{ position:absolute; inset:6%; border-radius:16px; border:1px solid var(--line); background:linear-gradient(160deg, var(--green-mid), var(--green-deep)); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:0.8rem; text-align:center; padding:20px; transition:transform 0.4s ease; overflow:hidden; }
+  .photo-stack .card img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+  .photo-stack .card:nth-child(1){ transform:rotate(-6deg); background:linear-gradient(160deg, var(--green-soft), var(--green-deep)); }
+  .photo-stack .card:nth-child(2){ transform:rotate(4deg); background: radial-gradient(circle at 30% 20%, rgba(240,167,58,0.35), transparent 55%), linear-gradient(160deg, var(--green-mid), var(--green-deep)); }
+  .photo-stack:hover .card:nth-child(1){transform:rotate(-10deg) translateY(-6px);}
+  .photo-stack:hover .card:nth-child(2){transform:rotate(7deg) translateY(-4px);}
+  @media (max-width:860px){ .about-grid{grid-template-columns:1fr;} .photo-stack{max-width:340px; margin:0 auto;} }
+
+  /* ---------------- WHY ME ---------------- */
+  #why{background:var(--green-mid); position:relative;}
+  .filmstrip{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px; }
+  .why-card{ position:relative; background:var(--green-deep); border:1px solid var(--line); border-radius:4px; padding:34px 28px; }
+  .why-card::before, .why-card::after{ content:""; position:absolute; left:0; right:0; height:14px; background-image:radial-gradient(circle, var(--green-mid) 3px, transparent 3.5px); background-size:22px 14px; background-repeat:repeat-x; }
+  .why-card::before{top:0;} .why-card::after{bottom:0;}
+  .why-card .num{ font-family:'IBM Plex Mono',monospace; font-weight:500; font-size:0.8rem; color:var(--orange); display:block; margin-bottom:14px; }
+  .why-card h3{font-size:1.2rem; margin-bottom:10px;}
+  .why-card p{color:var(--muted); margin:0; font-size:0.92rem;}
+
+  /* ---------------- PROJECT ---------------- */
+  #project{background:var(--green-deep);}
+  .proj-block{margin-bottom:56px;}
+  .proj-block:last-child{margin-bottom:0;}
+  .proj-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:22px; flex-wrap:wrap; gap:8px; }
+  .proj-head h3{font-size:1.4rem;}
+  .proj-head span{color:var(--orange); font-family:'Poppins',sans-serif; font-style:italic; font-size:0.85rem;}
+  .proj-cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px; }
+  .proj-card{ position:relative; overflow:hidden; border-radius:14px; border:1px solid var(--line); height:190px; background:var(--green-mid); }
+  .proj-card .face{ position:absolute; inset:0; padding:22px; display:flex; flex-direction:column; justify-content:flex-end; transition:transform 0.45s cubic-bezier(.6,0,.3,1); }
+  .proj-card .face.front{ background:linear-gradient(160deg, var(--green-soft), var(--green-mid)); z-index:2; overflow:hidden; }
+  .proj-card .face.front .media{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0.55;}
+  .proj-card .face.back{ background:linear-gradient(160deg, var(--orange), var(--orange-deep)); color:var(--green-deep); transform:translateY(100%); z-index:1; }
+  .proj-card:hover .face.front{transform:translateY(-100%);}
+  .proj-card:hover .face.back{transform:translateY(0);}
+  .proj-card .tag{ font-size:0.68rem; color:var(--orange); font-family:'IBM Plex Mono',monospace; letter-spacing:0.06em; position:relative; z-index:2;}
+  .proj-card .face.back .tag{color:var(--green-deep);}
+  .proj-card h4{margin:8px 0 6px; font-size:1.02rem; position:relative; z-index:2;}
+  .proj-card p{margin:0; font-size:0.85rem; opacity:0.9; position:relative; z-index:2;}
+  .proj-card .play-badge{position:absolute; top:12px; right:12px; z-index:3; width:30px; height:30px; border-radius:50%; background:rgba(18,43,37,0.7); display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:var(--cream);}
+
+  /* ---------------- REVIEW ---------------- */
+  #review{background:var(--orange); color:var(--green-deep);}
+  #review .section-title{color:var(--green-deep);}
+  #review .eyebrow-tag{background:var(--green-deep); color:var(--cream);}
+  .carousel{ position:relative; max-width:640px; margin:0 auto; }
+  .carousel-track{ position:relative; min-height:200px; }
+  .review-card{ position:absolute; inset:0; background:var(--cream); border-radius:16px; padding:30px; box-shadow:0 10px 22px rgba(0,0,0,0.12); opacity:0; transform:translateX(24px); transition:opacity 0.5s ease, transform 0.5s ease; pointer-events:none; }
+  .review-card.active{opacity:1; transform:none; pointer-events:auto; position:relative;}
+  .review-card p{margin:0 0 16px; font-size:1rem; color:var(--green-deep);}
+  .review-who{display:flex; align-items:center; gap:12px;}
+  .review-avatar{width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg, var(--red), var(--green-mid));}
+  .review-who b{font-family:'Poppins',sans-serif; font-size:0.9rem; display:block;}
+  .review-who span{font-size:0.75rem; color:#5b5142;}
+  .carousel-dots{display:flex; gap:8px; justify-content:center; margin-top:22px;}
+  .carousel-dots button{ width:9px; height:9px; border-radius:50%; border:none; background:rgba(18,43,37,0.3); cursor:pointer; padding:0; }
+  .carousel-dots button.active{background:var(--green-deep); width:22px; border-radius:6px; transition:width 0.3s ease;}
+
+  /* ---------------- CONTACT ---------------- */
+  #contact{background:var(--green-deep);}
+  .contact-inner{ display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:32px; border-top:1px solid var(--line); padding-top:48px; }
+  #contact .section-title{max-width:12ch;}
+  .contact-links{display:flex; gap:36px; flex-wrap:wrap; align-items:flex-end;}
+  .contact-links .item span{display:block; color:var(--orange); font-size:0.72rem; font-family:'Poppins',sans-serif; font-style:italic; margin-bottom:6px;}
+  .contact-links .item a{font-size:1.05rem; border-bottom:1px solid var(--line);}
+  .contact-links .item a:hover{color:var(--orange); border-color:var(--orange);}
+  .vu{display:flex; align-items:flex-end; gap:4px; height:34px;}
+  .vu i{ width:5px; background:var(--orange); border-radius:2px; animation:vu 1.1s ease-in-out infinite; }
+  .vu i:nth-child(1){height:40%; animation-delay:0s;}
+  .vu i:nth-child(2){height:80%; animation-delay:0.15s;}
+  .vu i:nth-child(3){height:55%; animation-delay:0.3s;}
+  .vu i:nth-child(4){height:95%; animation-delay:0.45s;}
+  .vu i:nth-child(5){height:60%; animation-delay:0.6s;}
+  @keyframes vu{ 0%,100%{transform:scaleY(0.4);} 50%{transform:scaleY(1);} }
+  @media (prefers-reduced-motion: reduce){ .vu i{animation:none; transform:scaleY(0.7);} }
+
+  footer{ text-align:center; padding:30px 32px 44px; background:var(--green-deep); color:var(--muted); font-size:0.78rem; border-top:1px solid var(--line); }
+  a:focus-visible, button:focus-visible{outline:2px solid var(--orange); outline-offset:3px;}
+
+  /* ---------------- EDIT MODE ---------------- */
+  .editor-bar{
+    position:fixed; right:20px; bottom:20px; z-index:900;
+    display:flex; flex-direction:column; align-items:flex-end; gap:10px;
+  }
+  .editor-bar .hint{
+    background:var(--cream); color:var(--green-deep); font-family:'Inter',sans-serif;
+    font-size:0.78rem; padding:10px 14px; border-radius:10px; max-width:230px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.25); display:none;
+  }
+  body.edit-mode .editor-bar .hint{display:block;}
+  .editor-bar .btns{display:flex; gap:8px;}
+  .editor-btn{
+    font-family:'Poppins',sans-serif; font-weight:700; font-size:0.82rem;
+    padding:12px 18px; border-radius:999px; border:none; cursor:pointer;
+    box-shadow:0 8px 18px rgba(0,0,0,0.25);
+  }
+  .editor-btn.toggle{background:var(--cream); color:var(--green-deep);}
+  .editor-btn.toggle.on{background:var(--red); color:var(--cream);}
+  .editor-btn.save{background:var(--orange); color:var(--green-deep); display:none;}
+  body.edit-mode .editor-btn.save{display:inline-flex;}
+  .editor-btn.export{background:var(--green-soft); color:var(--cream); display:none;}
+  body.edit-mode .editor-btn.export{display:inline-flex;}
+  .save-toast{
+    position:fixed; left:50%; bottom:20px; transform:translateX(-50%) translateY(20px);
+    background:var(--cream); color:var(--green-deep); font-family:'Poppins',sans-serif; font-weight:600;
+    font-size:0.85rem; padding:12px 22px; border-radius:999px; box-shadow:0 8px 20px rgba(0,0,0,0.3);
+    z-index:950; opacity:0; pointer-events:none; transition:opacity 0.3s ease, transform 0.3s ease;
+  }
+  .save-toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  body.edit-mode [data-editable]{
+    outline:1px dashed transparent;
+    border-radius:4px;
+    transition:outline-color 0.15s ease, background 0.15s ease;
+    cursor:text;
+  }
+  body.edit-mode [data-editable]:hover{outline-color:rgba(240,167,58,0.6);}
+  body.edit-mode [data-editable]:focus{outline:2px solid var(--orange); background:rgba(240,167,58,0.08);}
+
+  .edit-remove{
+    display:none; position:absolute; top:8px; right:8px; z-index:5;
+    width:24px; height:24px; border-radius:50%; border:none;
+    background:var(--red); color:var(--cream); font-size:0.85rem; line-height:1;
+    cursor:pointer; align-items:center; justify-content:center;
+  }
+  body.edit-mode .edit-remove{display:flex;}
+
+  .add-card{
+    display:none; align-items:center; justify-content:center; text-align:center;
+    border:2px dashed var(--line); border-radius:14px; min-height:190px;
+    color:var(--muted); font-family:'Poppins',sans-serif; font-weight:600;
+    font-size:0.9rem; cursor:pointer; background:transparent;
+    flex-direction:column; gap:6px; width:100%;
+  }
+  body.edit-mode .add-card{display:flex;}
+  .add-card:hover{border-color:var(--orange); color:var(--orange);}
+  .add-card .plus{font-size:1.6rem; line-height:1;}
+  .add-card .sub{font-size:0.68rem; color:var(--muted); font-weight:500; font-family:'Inter',sans-serif;}
+
+  .add-review{
+    display:none; margin:18px auto 0; background:var(--green-deep); color:var(--cream);
+    font-family:'Poppins',sans-serif; font-weight:600; font-size:0.82rem;
+    padding:10px 18px; border-radius:999px; border:none; cursor:pointer;
+  }
+  body.edit-mode .add-review{display:block;}
+
+  .edit-link{
+    display:none; margin-left:6px; background:none; border:1px solid var(--line);
+    color:inherit; border-radius:50%; width:20px; height:20px; font-size:0.65rem;
+    cursor:pointer; line-height:1;
+  }
+  body.edit-mode .edit-link{display:inline-block;}
+
+  .photo-frame, .photo-stack .card{position:relative;}
+  body.edit-mode .photo-frame .edit-remove,
+  body.edit-mode .photo-stack .card .edit-remove{display:flex;}
+
+  .upload-progress{font-size:0.7rem; color:var(--muted); margin-top:4px;}
+
+  @media print{ .editor-bar{display:none;} }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-photo" id="navPhoto" data-photo-slot="nav" aria-hidden="true"></div>
+    <div class="nav-links">
+      <a href="#top" class="active">Home</a>
+      <a href="#about">About Me</a>
+      <a href="#why">Why Me</a>
+      <a href="#project">Project</a>
+      <a href="#review">Review</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <div class="nav-brand" data-editable data-key="nav-brand">INI-BEN<span>PORTFOLIO</span></div>
+  </div>
+</nav>
+
+<section class="hero" id="top">
+  <div class="hero-ghost" aria-hidden="true">
+    <div>INI-BEN GRAPHIC DESIGN INI-BEN</div>
+    <div>PHOTO RETOUCH VIDEO EDIT INI</div>
+    <div>INI-BEN GRAPHIC DESIGN INI-BEN</div>
+  </div>
+  <div class="hero-split"></div>
+  <div class="hero-content">
+    <div>
+      <span class="hero-eyebrow" data-editable data-key="hero-eyebrow">Welcome to</span>
+      <h1 class="hero-name"><span>I</span><span>N</span><span>I</span><span>-</span><span>B</span><span>E</span><span>N</span></h1>
+      <div class="hero-sub" data-editable data-key="hero-sub">CREATIVE <span class="pop">SPACE</span></div>
+      <p class="hero-tagline" data-editable data-key="hero-tagline">Graphic design, photo retouching and video editing that makes brands look and feel like themselves — only sharper.</p>
+      <a href="#project" class="btn-red">See my work →</a>
+    </div>
+    <div class="hero-photo">
+      <div class="photo-frame" id="heroPhoto" data-photo-slot="hero">
+        <span class="ph-label">Your photo here</span>
+        <button class="edit-remove" data-photo-clear="hero" title="Remove photo">×</button>
+      </div>
+      <div class="badge">
+        <span class="script">trusted by</span>
+        <div class="bold"><span class="hi" data-editable data-key="badge-num">40+</span> brands</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about" data-reveal>
+  <div class="section-inner about-grid">
+    <div>
+      <span class="eyebrow-tag">About Me</span>
+      <h2 class="section-title" data-editable data-key="about-title">Design is problem-solving with taste.</h2>
+      <p data-editable data-key="about-p1">I'm Ini-Ben, a graphic designer, photo retoucher and video editor. I help businesses and creators turn rough ideas into flyers, posts, product shots and videos that actually get noticed.</p>
+      <p data-editable data-key="about-p2">Every project starts with the same question — what does this need to say, and to whom? Everything else, colour, crop, cut, follows from that.</p>
+      <div class="about-stats">
+        <div class="stat"><b data-editable data-key="stat1-n">120+</b><span data-editable data-key="stat1-l">Projects delivered</span></div>
+        <div class="stat"><b data-editable data-key="stat2-n">4</b><span data-editable data-key="stat2-l">Years experience</span></div>
+        <div class="stat"><b data-editable data-key="stat3-n">98%</b><span data-editable data-key="stat3-l">Happy clients</span></div>
+      </div>
+    </div>
+    <div class="photo-stack">
+      <div class="card" id="aboutPhoto1" data-photo-slot="about1">
+        <span class="ph-label">Photo 1</span>
+        <button class="edit-remove" data-photo-clear="about1" title="Remove photo">×</button>
+      </div>
+      <div class="card" id="aboutPhoto2" data-photo-slot="about2">
+        <span class="ph-label">Photo 2</span>
+        <button class="edit-remove" data-photo-clear="about2" title="Remove photo">×</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="why" data-reveal>
+  <div class="section-inner">
+    <span class="eyebrow-tag">Why Me</span>
+    <h2 class="section-title" data-editable data-key="why-title">Three reels, one reason to hire me.</h2>
+    <div class="filmstrip">
+      <div class="why-card">
+        <span class="num mono">01 / FAST</span>
+        <h3 data-editable data-key="why1-h">Quick turnaround</h3>
+        <p data-editable data-key="why1-p">Clear timelines and no vanishing acts. Most flyer and social projects are ready within 48 hours.</p>
+      </div>
+      <div class="why-card">
+        <span class="num mono">02 / ORIGINAL</span>
+        <h3 data-editable data-key="why2-h">Concepts, not templates</h3>
+        <p data-editable data-key="why2-p">Every brief gets a real idea first — the design follows the concept, not the other way round.</p>
+      </div>
+      <div class="why-card">
+        <span class="num mono">03 / FULL-SERVICE</span>
+        <h3 data-editable data-key="why3-h">Design, retouch &amp; video</h3>
+        <p data-editable data-key="why3-p">One person across the whole pipeline — flyer, product photo, and the video that ties it together.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="project" data-reveal>
+  <div class="section-inner">
+    <span class="eyebrow-tag">Project</span>
+    <h2 class="section-title" data-editable data-key="project-title">A shelf of the work itself.</h2>
+
+    <div class="proj-block" data-category="design">
+      <div class="proj-head">
+        <h3 data-editable data-key="cat1-title">Graphic Design</h3>
+        <span data-editable data-key="cat1-sub">posts · branding · layout</span>
+      </div>
+      <div class="proj-cards" data-grid="design"></div>
+    </div>
+
+    <div class="proj-block" data-category="flyer">
+      <div class="proj-head">
+        <h3 data-editable data-key="cat2-title">Flyer Design</h3>
+        <span data-editable data-key="cat2-sub">events · promos · adverts</span>
+      </div>
+      <div class="proj-cards" data-grid="flyer"></div>
+    </div>
+
+    <div class="proj-block" data-category="retouch">
+      <div class="proj-head">
+        <h3 data-editable data-key="cat3-title">Photo Retouch</h3>
+        <span data-editable data-key="cat3-sub">before / after</span>
+      </div>
+      <div class="proj-cards" data-grid="retouch"></div>
+    </div>
+
+    <div class="proj-block" data-category="video">
+      <div class="proj-head">
+        <h3 data-editable data-key="cat4-title">Video Edit</h3>
+        <span data-editable data-key="cat4-sub">reels · adverts · trailers</span>
+      </div>
+      <div class="proj-cards" data-grid="video"></div>
+    </div>
+  </div>
+</section>
+
+<section id="review" data-reveal>
+  <div class="section-inner">
+    <span class="eyebrow-tag">Review</span>
+    <h2 class="section-title" data-editable data-key="review-title">What clients say after.</h2>
+    <div class="carousel">
+      <div class="carousel-track" id="carouselTrack"></div>
+      <div class="carousel-dots" id="carouselDots"></div>
+      <button class="add-review" id="addReviewBtn">+ Add review</button>
+    </div>
+  </div>
+</section>
+
+<section id="contact" data-reveal>
+  <div class="section-inner">
+    <span class="eyebrow-tag">Contact</span>
+    <h2 class="section-title" data-editable data-key="contact-title">Let's make something.</h2>
+    <div class="contact-inner">
+      <div class="contact-links">
+        <div class="item">
+          <span>Email</span>
+          <a href="mailto:hello@iniben.com" id="link-email" data-editable data-key="contact-email">hello@iniben.com</a>
+          <button class="edit-link" data-edit-href="link-email" title="Edit link">✎</button>
+        </div>
+        <div class="item">
+          <span>Instagram</span>
+          <a href="#" id="link-ig" data-editable data-key="contact-ig">@iniben.creates</a>
+          <button class="edit-link" data-edit-href="link-ig" title="Edit link">✎</button>
+        </div>
+        <div class="item">
+          <span>WhatsApp</span>
+          <a href="#" id="link-wa" data-editable data-key="contact-wa">+000 000 0000</a>
+          <button class="edit-link" data-edit-href="link-wa" title="Edit link">✎</button>
+        </div>
+      </div>
+      <div class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span data-editable data-key="footer-text">© <span id="year"></span> Ini-Ben. All work shown is original.</span>
+</footer>
+
+<!-- ================= EDITOR UI ================= -->
+<div class="editor-bar">
+  <div class="hint">Edit mode is on. Click any text to change it, tap dashed cards to add photos/videos, then hit Save.</div>
+  <div class="btns">
+    <button class="editor-btn export" id="exportBtn" type="button">Backup</button>
+    <button class="editor-btn save" id="saveBtn" type="button">Save changes</button>
+    <button class="editor-btn toggle" id="toggleEditBtn" type="button">Edit page</button>
+  </div>
+</div>
+<div class="save-toast" id="saveToast">Saved to this device</div>
+
+<!-- hidden pickers -->
+<input type="file" id="filePicker" accept="image/*,video/*,application/pdf" style="display:none;">
+<input type="file" id="photoPicker" accept="image/*" style="display:none;">
+<input type="file" id="importPicker" accept="application/json" style="display:none;">
+
+<script>
+(function(){
+  "use strict";
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* ---------- scroll reveal ---------- */
+  var revealEls = document.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+    }, {threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* ---------- active nav link on scroll ---------- */
+  var navLinks = document.querySelectorAll('.nav-links a');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section[id]'));
+  window.addEventListener('scroll', function(){
+    var y = window.scrollY + 120;
+    var current = sections[0] && sections[0].id;
+    sections.forEach(function(s){ if(y >= s.offsetTop) current = s.id; });
+    navLinks.forEach(function(a){
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }, {passive:true});
+
+  /* =========================================================
+     STORAGE LAYER
+     - Text edits + small settings -> localStorage (fast, tiny)
+     - Uploaded media (images/videos/pdfs) -> IndexedDB (handles
+       large files far better than localStorage's ~5MB cap)
+     ========================================================= */
+  var LS_KEY = 'iniben_text_v1';
+  var DB_NAME = 'inibenMedia';
+  var DB_VERSION = 1;
+  var STORE = 'files';
+  var db = null;
+
+  function openDB(){
+    return new Promise(function(resolve, reject){
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function(){
+        var d = req.result;
+        if (!d.objectStoreNames.contains(STORE)){
+          var store = d.createObjectStore(STORE, {keyPath:'id'});
+          store.createIndex('category', 'category', {unique:false});
+        }
+      };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ reject(req.error); };
+    });
+  }
+
+  function dbPut(record){
+    return openDB().then(function(d){
+      return new Promise(function(resolve, reject){
+        var tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(record);
+        tx.oncomplete = function(){ resolve(); };
+        tx.onerror = function(){ reject(tx.error); };
+      });
+    });
+  }
+
+  function dbDelete(id){
+    return openDB().then(function(d){
+      return new Promise(function(resolve, reject){
+        var tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = function(){ resolve(); };
+        tx.onerror = function(){ reject(tx.error); };
+      });
+    });
+  }
+
+  function dbGetAll(){
+    return openDB().then(function(d){
+      return new Promise(function(resolve, reject){
+        var tx = d.transaction(STORE, 'readonly');
+        var req = tx.objectStore(STORE).getAll();
+        req.onsuccess = function(){ resolve(req.result || []); };
+        req.onerror = function(){ reject(req.error); };
+      });
+    });
+  }
+
+  function uid(){ return 'p' + Date.now() + Math.random().toString(16).slice(2); }
+
+  /* ---------- text edits: save / restore ---------- */
+  function saveTextEdits(){
+    var data = {};
+    document.querySelectorAll('[data-editable][data-key]').forEach(function(el){
+      data[el.getAttribute('data-key')] = el.innerHTML;
+    });
+    // hrefs edited separately
+    document.querySelectorAll('a[data-key]').forEach(function(a){
+      data['href:' + a.getAttribute('data-key')] = a.getAttribute('href');
+    });
+    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch(e){ console.warn('localStorage full or unavailable', e); }
+  }
+
+  function restoreTextEdits(){
+    var raw;
+    try { raw = localStorage.getItem(LS_KEY); } catch(e){ raw = null; }
+    if (!raw) return;
+    var data;
+    try { data = JSON.parse(raw); } catch(e){ return; }
+    Object.keys(data).forEach(function(key){
+      if (key.indexOf('href:') === 0){
+        var realKey = key.slice(5);
+        var a = document.querySelector('a[data-key="' + realKey + '"]');
+        if (a) a.setAttribute('href', data[key]);
+      } else {
+        var el = document.querySelector('[data-editable][data-key="' + key + '"]');
+        if (el) el.innerHTML = data[key];
+      }
+    });
+  }
+
+  /* ---------- photo slots (nav / hero / about) ---------- */
+  var PHOTO_KEY = 'iniben_photos_v1';
+  function savePhotos(){
+    var data = {};
+    document.querySelectorAll('[data-photo-slot]').forEach(function(el){
+      var img = el.querySelector('img.slot-img');
+      if (img) data[el.getAttribute('data-photo-slot')] = img.src;
+    });
+    try { localStorage.setItem(PHOTO_KEY, JSON.stringify(data)); } catch(e){}
+  }
+  function restorePhotos(){
+    var raw;
+    try { raw = localStorage.getItem(PHOTO_KEY); } catch(e){ raw = null; }
+    if (!raw) return;
+    var data;
+    try { data = JSON.parse(raw); } catch(e){ return; }
+    Object.keys(data).forEach(function(slot){
+      setSlotImage(slot, data[slot]);
+    });
+  }
+  function setSlotImage(slot, dataUrl){
+    var el = document.querySelector('[data-photo-slot="' + slot + '"]');
+    if (!el) return;
+    var img = el.querySelector('img.slot-img');
+    if (!img){
+      img = document.createElement('img');
+      img.className = 'slot-img';
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;';
+      el.appendChild(img);
+    }
+    img.src = dataUrl;
+    var label = el.querySelector('.ph-label');
+    if (label) label.style.display = 'none';
+  }
+  function clearSlotImage(slot){
+    var el = document.querySelector('[data-photo-slot="' + slot + '"]');
+    if (!el) return;
+    var img = el.querySelector('img.slot-img');
+    if (img) img.remove();
+    var label = el.querySelector('.ph-label');
+    if (label) label.style.display = '';
+    savePhotos();
+  }
+
+  var activePhotoSlot = null;
+  document.querySelectorAll('[data-photo-slot]').forEach(function(el){
+    el.addEventListener('click', function(e){
+      if (!document.body.classList.contains('edit-mode')) return;
+      if (e.target.closest('.edit-remove')) return;
+      activePhotoSlot = el.getAttribute('data-photo-slot');
+      document.getElementById('photoPicker').click();
+    });
+  });
+  document.querySelectorAll('[data-photo-clear]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      clearSlotImage(btn.getAttribute('data-photo-clear'));
+    });
+  });
+  document.getElementById('photoPicker').addEventListener('change', function(e){
+    var file = e.target.files[0];
+    if (!file || !activePhotoSlot) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      setSlotImage(activePhotoSlot, reader.result);
+      savePhotos();
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
+
+  /* ---------- edit link (href) ---------- */
+  document.querySelectorAll('.edit-link').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-edit-href');
+      var a = document.getElementById(id);
+      if (!a) return;
+      var current = a.getAttribute('href') || '';
+      var next = prompt('Set the link for "' + a.textContent.trim() + '"', current === '#' ? '' : current);
+      if (next !== null && next.trim() !== '') a.setAttribute('href', next.trim());
+    });
+  });
+
+  /* =========================================================
+     PROJECT CARDS — upload via the device's file manager
+     ========================================================= */
+  var CATEGORY_LABEL = {
+    design: 'Design', flyer: 'Flyer', retouch: 'Retouch', video: 'Video'
+  };
+
+  function fileKind(mime){
+    if (mime.indexOf('video') === 0) return 'video';
+    if (mime === 'application/pdf') return 'pdf';
+    return 'image';
+  }
+
+  function renderProjectCard(record){
+    var grid = document.querySelector('.proj-cards[data-grid="' + record.category + '"]');
+    if (!grid) return;
+    var card = document.createElement('div');
+    card.className = 'proj-card';
+    card.dataset.id = record.id;
+
+    var mediaHtml = '';
+    if (record.kind === 'video'){
+      mediaHtml = '<video class="media" src="' + record.url + '" muted loop playsinline></video><div class="play-badge">▶</div>';
+    } else if (record.kind === 'pdf'){
+      mediaHtml = '<div class="media" style="display:flex;align-items:center;justify-content:center;font-family:\'IBM Plex Mono\',monospace;font-size:0.75rem;background:var(--green-soft);">PDF FILE</div>';
+    } else {
+      mediaHtml = '<img class="media" src="' + record.url + '" alt="">';
+    }
+
+    card.innerHTML =
+      '<button class="edit-remove" title="Remove project">×</button>' +
+      '<div class="face front">' + mediaHtml +
+        '<span class="tag mono">' + CATEGORY_LABEL[record.category] + '</span>' +
+        '<h4 data-editable data-key="proj-title-' + record.id + '">' + (record.title || 'Untitled') + '</h4>' +
+      '</div>' +
+      '<div class="face back">' +
+        '<span class="tag mono">' + CATEGORY_LABEL[record.category] + '</span>' +
+        '<h4>' + (record.title || 'Untitled') + '</h4>' +
+        '<p data-editable data-key="proj-desc-' + record.id + '">' + (record.desc || 'Tap to describe this project.') + '</p>' +
+      '</div>';
+
+    card.querySelector('.edit-remove').addEventListener('click', function(e){
+      e.stopPropagation();
+      if (!confirm('Remove this project?')) return;
+      dbDelete(record.id).then(function(){
+        card.remove();
+      });
+    });
+
+    grid.insertBefore(card, grid.querySelector('.add-card'));
+  }
+
+  function ensureAddCard(category){
+    var grid = document.querySelector('.proj-cards[data-grid="' + category + '"]');
+    if (!grid || grid.querySelector('.add-card')) return;
+    var addCard = document.createElement('button');
+    addCard.type = 'button';
+    addCard.className = 'add-card';
+    addCard.innerHTML = '<span class="plus">+</span><span>Add project</span><span class="sub">from your files or gallery</span>';
+    addCard.addEventListener('click', function(){
+      grid.dataset.pendingCategory = category;
+      document.getElementById('filePicker').dataset.targetCategory = category;
+      document.getElementById('filePicker').click();
+    });
+    grid.appendChild(addCard);
+  }
+  ['design','flyer','retouch','video'].forEach(ensureAddCard);
+
+  document.getElementById('filePicker').addEventListener('change', function(e){
+    var file = e.target.files[0];
+    var category = e.target.dataset.targetCategory;
+    if (!file || !category) return;
+    var kind = fileKind(file.type);
+    var title = prompt('Title for this project', file.name.replace(/\.[^.]+$/, '')) || file.name;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var record = {
+        id: uid(),
+        category: category,
+        kind: kind,
+        title: title,
+        desc: '',
+        mime: file.type,
+        blob: reader.result // stored as data URL string inside IndexedDB (fine, no 5MB localStorage cap here)
+      };
+      record.url = record.blob;
+      dbPut({id:record.id, category:record.category, kind:record.kind, title:record.title, desc:record.desc, mime:record.mime, blob:record.blob})
+        .then(function(){ renderProjectCard(record); })
+        .catch(function(err){
+          console.error(err);
+          alert('Could not save that file. It may be too large for available storage.');
+        });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
+
+  function loadProjects(){
+    dbGetAll().then(function(records){
+      records.forEach(function(r){
+        r.url = r.blob;
+        renderProjectCard(r);
+      });
+    }).catch(function(err){ console.warn('No stored projects yet', err); });
+  }
+
+  /* =========================================================
+     REVIEWS (small dataset, kept in localStorage)
+     ========================================================= */
+  var REVIEW_KEY = 'iniben_reviews_v1';
+  var defaultReviews = [
+    {name:'Chidinma A.', role:'Event host', text:'The flyer Ini-Ben made got more RSVPs than any I have used before. Clean, on-brand, on time.'},
+    {name:'Femi O.', role:'Small business owner', text:'The photo retouch on our product shots made a real difference to how the shop page looks.'},
+    {name:'Grace U.', role:'Content creator', text:'Fast video turnaround and the edit actually matched the vibe I described. Will book again.'}
+  ];
+  var reviewIndex = 0;
+
+  function loadReviews(){
+    var raw;
+    try { raw = localStorage.getItem(REVIEW_KEY); } catch(e){ raw = null; }
+    var list = defaultReviews;
+    if (raw){
+      try { list = JSON.parse(raw); } catch(e){ list = defaultReviews; }
+    }
+    return list;
+  }
+  function saveReviews(list){
+    try { localStorage.setItem(REVIEW_KEY, JSON.stringify(list)); } catch(e){}
+  }
+  function renderReviews(){
+    var list = loadReviews();
+    var track = document.getElementById('carouselTrack');
+    var dots = document.getElementById('carouselDots');
+    track.innerHTML = '';
+    dots.innerHTML = '';
+    list.forEach(function(r, i){
+      var card = document.createElement('div');
+      card.className = 'review-card' + (i === 0 ? ' active' : '');
+      card.innerHTML =
+        '<button class="edit-remove" title="Remove review">×</button>' +
+        '<p data-editable data-key="review-text-' + i + '">' + r.text + '</p>' +
+        '<div class="review-who"><div class="review-avatar"></div><div>' +
+          '<b data-editable data-key="review-name-' + i + '">' + r.name + '</b>' +
+          '<span data-editable data-key="review-role-' + i + '">' + r.role + '</span>' +
+        '</div></div>';
+      card.querySelector('.edit-remove').addEventListener('click', function(e){
+        e.stopPropagation();
+        var current = loadReviews();
+        current.splice(i, 1);
+        saveReviews(current);
+        renderReviews();
+      });
+      track.appendChild(card);
+
+      var dot = document.createElement('button');
+      dot.className = i === 0 ? 'active' : '';
+      dot.addEventListener('click', function(){ showReview(i); });
+      dots.appendChild(dot);
+    });
+    reviewIndex = 0;
+  }
+  function showReview(i){
+    var cards = document.querySelectorAll('.review-card');
+    var dots = document.querySelectorAll('.carousel-dots button');
+    if (!cards.length) return;
+    reviewIndex = (i + cards.length) % cards.length;
+    cards.forEach(function(c, idx){ c.classList.toggle('active', idx === reviewIndex); });
+    dots.forEach(function(d, idx){ d.classList.toggle('active', idx === reviewIndex); });
+  }
+  setInterval(function(){
+    var cards = document.querySelectorAll('.review-card');
+    if (cards.length > 1 && !document.body.classList.contains('edit-mode')) showReview(reviewIndex + 1);
+  }, 5000);
+
+  document.getElementById('addReviewBtn').addEventListener('click', function(){
+    var name = prompt('Client name'); if (!name) return;
+    var role = prompt('Client role / business', '') || '';
+    var text = prompt('What did they say?', ''); if (!text) return;
+    var list = loadReviews();
+    list.push({name:name, role:role, text:text});
+    saveReviews(list);
+    renderReviews();
+  });
+
+  /* ---------- capture review edits made in-place back to storage ---------- */
+  function captureReviewEdits(){
+    var list = loadReviews();
+    list.forEach(function(r, i){
+      var t = document.querySelector('[data-key="review-text-' + i + '"]');
+      var n = document.querySelector('[data-key="review-name-' + i + '"]');
+      var role = document.querySelector('[data-key="review-role-' + i + '"]');
+      if (t) r.text = t.innerHTML;
+      if (n) r.name = n.innerHTML;
+      if (role) r.role = role.innerHTML;
+    });
+    saveReviews(list);
+  }
+
+  /* ---------- capture project title/desc edits made in-place ---------- */
+  function captureProjectEdits(){
+    var cards = document.querySelectorAll('.proj-card');
+    var pending = [];
+    cards.forEach(function(card){
+      var id = card.dataset.id;
+      var titleEl = card.querySelector('[data-key="proj-title-' + id + '"]');
+      var descEl = card.querySelector('[data-key="proj-desc-' + id + '"]');
+      if (!titleEl) return;
+      pending.push(
+        openDB().then(function(d){
+          return new Promise(function(resolve){
+            var tx = d.transaction(STORE, 'readwrite');
+            var store = tx.objectStore(STORE);
+            var getReq = store.get(id);
+            getReq.onsuccess = function(){
+              var rec = getReq.result;
+              if (rec){
+                rec.title = titleEl.innerHTML;
+                rec.desc = descEl ? descEl.innerHTML : rec.desc;
+                store.put(rec);
+              }
+              resolve();
+            };
+            getReq.onerror = function(){ resolve(); };
+          });
+        })
+      );
+    });
+    return Promise.all(pending);
+  }
+
+  /* =========================================================
+     EDIT MODE toggle + save
+     ========================================================= */
+  var toggleBtn = document.getElementById('toggleEditBtn');
+  var saveBtn = document.getElementById('saveBtn');
+  var exportBtn = document.getElementById('exportBtn');
+  var toast = document.getElementById('saveToast');
+
+  function setEditable(on){
+    document.querySelectorAll('[data-editable]').forEach(function(el){
+      el.setAttribute('contenteditable', on ? 'true' : 'false');
+    });
+  }
+
+  toggleBtn.addEventListener('click', function(){
+    var on = document.body.classList.toggle('edit-mode');
+    toggleBtn.classList.toggle('on', on);
+    toggleBtn.textContent = on ? 'Exit edit mode' : 'Edit page';
+    setEditable(on);
+  });
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+
+  saveBtn.addEventListener('click', function(){
+    saveTextEdits();
+    savePhotos();
+    captureReviewEdits();
+    captureProjectEdits().then(function(){
+      showToast('Saved to this device');
+    });
+  });
+
+  /* ---------- backup / restore everything as one JSON file ---------- */
+  exportBtn.addEventListener('click', function(){
+    Promise.all([dbGetAll()]).then(function(results){
+      var media = results[0];
+      var backup = {
+        text: JSON.parse(localStorage.getItem(LS_KEY) || '{}'),
+        photos: JSON.parse(localStorage.getItem(PHOTO_KEY) || '{}'),
+        reviews: loadReviews(),
+        media: media
+      };
+      var blob = new Blob([JSON.stringify(backup)], {type:'application/json'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'iniben-portfolio-backup.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  });
+
+  /* ---------- initial load ---------- */
+  restoreTextEdits();
+  restorePhotos();
+  loadProjects();
+  renderReviews();
+})();
+</script>
+
+</body>
+</html>
